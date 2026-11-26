@@ -21,12 +21,7 @@ result_save(result, folder = NULL, files = "excel", version = "both")
 \description{
 \code{files} -- what to write (default: Excel): \code{"excel"} one workbook, one
 sheet per table; \code{"csv"} the same tables as separate CSV files; \code{"chart"}
-the main chart as a PNG image. \code{"all"} writes all of them. \code{version}:
+the main chart as a PNG image; \code{"dashboard"} a self-contained offline
+HTML dashboard. \code{"all"} writes all outputs except history. \code{version}:
 \code{"history"} also writes \code{history.json}.
-}
-\details{
-A note on scope: unlike the Python library, this initial R port does not
-include the self-contained HTML dashboard (\code{dashboard.py}/\code{app.py}) --
-use \code{\link[=result_plot]{result_plot()}} and \code{\link[=result_table]{result_table()}}, or \code{save_report()}/\code{report_index()}
-for a simple HTML/Markdown page.
 }

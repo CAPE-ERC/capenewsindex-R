@@ -15,11 +15,13 @@ This is the **R counterpart** of the Python
 [`CAPEnewsindex`](https://github.com/CAPE-ERC/cape-newsindex) library,
 developed by **CAPE Economic Research and Consulting**. It ports the core
 pipeline -- keyword dictionaries, article reading, matching, deduplication,
-index construction, GDP-weighted group aggregation, reporting and plotting.
-(The Python library's self-contained HTML dashboard and standalone Excel
-report builder are not yet ported -- see [Scope](#scope-of-this-port)).
+index construction, GDP-weighted group aggregation, reporting, plotting,
+offline dashboards and the interactive research app.
 
 **Contents:** [Install](#install) · [Quick start](#quick-start) · [What you need](#what-you-need) · [Use cases](#use-cases) · [More tools](#more-tools) · [Reference](#reference) · [Rules](#rules-same-results-as-the-cape-epu-index) · [Scope of this port](#scope-of-this-port) · [Development](#development) · [Citation](#citation)
+
+For worked R examples, see the [complete use-case guide](README.txt).
+Its 60 examples follow the Python user manual's A1–A60 numbering.
 
 ---
 
@@ -30,23 +32,39 @@ report builder are not yet ported -- see [Scope](#scope-of-this-port)).
 remotes::install_github("CAPE-ERC/capenewsindex-R")
 ```
 
+For the Python-backed engine, install CAPEnewsindex in the interpreter R
+will use:
+
+```sh
+python -m pip install "CAPEnewsindex[excel]"
+```
+
+For a standalone R session, set `options(capenewsindex.engine = "r")`.
+Python is required only when `build_index()` uses the Python engine.
+
 | Suggested package | Adds |
 | --- | --- |
 | `ggplot2` | charts (`plot_index()`, `result_plot()`, and the other `plot_*()` functions) |
+| `patchwork` | combined dashboard plot (`plot_dashboard()`) |
 | `openxlsx` | the Excel workbook (`save_excel()`, `result_save(..., files = "excel")`) |
 | `arrow` | `.parquet` files |
+| `shiny` | interactive Research Studio (`app.R`) |
+| `DBI`, `googlesheets4`, `officer`, `rmarkdown` | SQL/Google Sheets exports and DOCX/PDF reports |
+| `xml2` | standalone test-results workbook builder (`build_excel_report.R`) |
 
 ## Quick start
 
 ```r
 library(capenewsindex)
+options(capenewsindex.engine = "r")
 
 result <- build_index(
   archive   = "C:/data/Scrapped_Top_Articles",
   keywords  = "my_keywords.xlsx",
   countries = c("Nigeria", "Ghana"),
   history   = c("2015-01", "2025-12"),
-  output    = "my_results"             # EPU_results.xlsx
+  output    = "my_results",
+  files     = c("dashboard", "excel")
 )
 result_show(result)
 ```
@@ -56,12 +74,15 @@ result_show(result)
 | Input | Form |
 | --- | --- |
 | **Archive** | `<archive>/<country>/<newspaper>/<YYYY-MM>/*.csv(.gz)`, columns `site, date, title, url, text`. Folder names are the country, newspaper and month names used everywhere. |
-| **Keywords** (required) | `.xlsx`/`.csv` (columns `country, group, term`), `.txt` (`[Country]`, then `group:` lines, one term per line), `.json`, or an R list. A country `*` applies to every country. |
+| **Keywords** (required) | `.xlsx`/`.csv` (columns `country, group, term`), `.txt` (`[Country]`, then `group:` lines, one term per line), `.json`, or an R list. A group-only R list shares its terms across the selected countries. |
 | **GDP** (only for group indices) | CSV/Excel or data frame, **annual** (`2015`), **quarterly** (`2015Q1`) or **monthly** (`201501`, `2015-01`): a country, a period and a GDP column, or a period column plus one column per country. Turned into months (log-linear). |
 
 ---
 
 ## Use cases
+
+The sections below follow the Python README's 12 core workflows.
+See the [complete use-case guide](README.txt) for the 60 worked examples.
 
 **1. One country, or several, or all.**
 ```r
@@ -75,62 +96,97 @@ build_index(archive, keywords, "all")                              # every count
 build_index(archive, keywords, c("Nigeria", "Ghana"), "2024-01", "2026-10")
 ```
 
-**3. With history** (100 = the history-period average; past values never change). Use this for publishing.
+**3. With history** (100 = the history-period average). Use this for publishing. Reusing the same history, keywords, and rules keeps earlier scores stable when the underlying articles stay the same.
 ```r
 result <- build_index(archive, keywords, c("Nigeria", "Ghana"), "2015-01", "2026-10",
                        history = c("2015-01", "2025-12"))
 ```
 You get both versions: `result$country` (with history) and `result$no_history`.
+Choose `version = "history"`, `"no history"` or `"both"` in the result helpers.
 
 **4. Any index.** Pass two or more keyword groups, plus an optional acronym:
 ```r
-index = c("economic", "policy", "uncertainty")                # EPU (default)
-index = c("trade", "policy", "uncertainty")                    # TPU
-index = c("energy", "policy", "uncertainty"); name = "EgPU"
-index = c("policy", "uncertainty")                             # PU
+build_index(archive, keywords, index = c("economic", "policy", "uncertainty"))
+build_index(archive, keywords, index = c("trade", "policy", "uncertainty"))
+build_index(archive, keywords, index = c("energy", "policy", "uncertainty"), name = "EgPU")
+build_index(archive, keywords, index = c("policy", "uncertainty"))
+build_index(archive, keywords, index = c("economic", "policy", "uncertainty", "value_chain"))
 ```
+
+Every selected country needs terms for every group used by the run.
 
 **5. Group indices** (GDP-weighted), for groups you define on any continent:
 ```r
 regions <- list(
   West = c("Nigeria", "Ghana", "Senegal"),
-  East = c("Kenya", "Ethiopia")
+  East = c("Kenya", "Ethiopia"),
+  North = c("Egypt", "Morocco")
 )
+regions$Combined <- sort(unique(unlist(regions, use.names = FALSE)))
 result <- build_index(archive, keywords, "all", "2015-01", "2026-10", history = c("2015-01", "2025-12"),
                        gdp = "my_gdp.csv", groups = regions)
 result$groups
+result$groups_no_history
 ```
+
 - **No built-in regions.** Without `groups`, all countries form one group.
 - **Only countries with GDP** are in a group.
+- **GDP frequency** defaults to `"auto"` and is inferred from the period labels. Set `"annual"`, `"quarterly"`, or `"monthly"` if you want to specify it.
 - **`countries()`** (an ISO table with UN regions) helps build groups.
 
 **6. GDP names that differ from your folders.**
 ```r
 gdp_names <- c("Burkina Faso" = "Burkina-Faso", "Cabo Verde" = "Cape Verde")
+build_index(archive, keywords, gdp = "my_gdp.csv", gdp_names = gdp_names)
 ```
 
 **7. Keywords from the template.** The bundled CAPE dictionary covers 54 African countries; it is only used if you write it out.
 ```r
 keywords_template("my_keywords.xlsx", countries = c("Nigeria", "Ghana"))   # or .csv / .txt / .json
-dictionary_validate(dictionary_read("my_keywords.xlsx"))                  # empty groups, overlaps
+kw <- dictionary_read("my_keywords.xlsx")
+dictionary_validate(kw)
+dictionary_save_keywords(kw, "keywords.json")
 ```
 
-**8. Look at the results.**
+**8. Update monthly with a fixed history.** Keep the same history dates and extend `end`, or save the scaling once and reuse it. Use the same keywords and rules.
+
+```r
+selected <- c("Nigeria", "Morocco")
+build_index(archive, keywords, selected, "2015-01", "2026-10",
+            history = c("2015-01", "2025-12"), output = "EPU_base",
+            files = c("dashboard", "excel", "history"))
+build_index(archive, keywords, selected, "2026-11", "2026-11",
+            history = "EPU_base/history.json", output = "EPU_2026_11",
+            files = c("dashboard", "excel"))
+```
+
+Use absolute paths if the two commands run from different working directories.
+
+**9. Look at the results.**
 ```r
 result_show(result, months = 12, version = "history")
 result_plot(result)
 result_table(result)
-result$country; result$no_history; result_wide(result); result$groups; result$counts; result$keywords
+result_wide(result)
+result$country
+result$no_history
+result$groups
+result$counts
+result$keywords
+result$skipped_files
 ```
 
-**9. Save.**
+**10. Save.**
 ```r
 result_save(result, "out")                                 # Excel workbook
-result_save(result, "out", files = "all")                   # + CSV + PNG chart
+result_save(result, "out", files = "all")                   # + CSV + PNG chart + offline dashboard
 result_save(result, "out", files = c("excel", "history"), version = "history")
+dashboard_write(result, "out/epu_dashboard.html", title = "Africa EPU Index")
 ```
 
-**10. Same numbers as the CAPE EPU index, or as an older library run.** The default `rules = "cape"` follows the CAPE index exactly; `rules = "legacy"` gives the earlier, pre-CAPE-parity rules. See [Rules](#rules-same-results-as-the-cape-epu-index) below.
+**11. Control speed and progress.** Set `workers = 4L` to read in parallel, `cache = FALSE` to reread files, or `verbose = FALSE` for a quiet run. The standalone R engine defaults to one worker and no cache. The Python engine picks its workers and enables caching by default.
+
+**12. Choose CAPE or legacy rules.** The default `rules = "cape"` uses the CAPE EPU conventions. Use `rules = "legacy"` for the earlier conventions. See [Rules](#rules-same-results-as-the-cape-epu-index) below.
 
 ---
 
@@ -151,11 +207,20 @@ resample_index(t, "Q"); rebase_index(t, c("2020-01", "2020-12")); smooth_index(t
 # Charts (ggplot2)
 plot_index(t); plot_compare(t, countries = c("Nigeria", "Ghana")); plot_regions(result$groups)
 plot_heatmap(t); plot_rank(t, "2026-10"); plot_rolling(t, 3); plot_distribution(t, kind = "box")
-plot_components(result$counts); save_plot(plot_index(t), "chart.png")
+plot_components(result$counts); plot_history(result$history); plot_dashboard(t)
+plot_correlation(subset(t, country == "Nigeria"), external_series); save_plot(plot_index(t), "chart.png")
 
 # Reports and files
 report_index(t, "report.html"); save_result(t, "epu.csv"); save_excel(t, "epu.xlsx", sheet_by = "country")
+save_report(t, "epu.docx"); save_report(t, "epu.pdf")
+save_sql(t, db_connection, "epu"); save_gsheet(t, "spreadsheet-id")
 save_all(list(country = t, groups = result$groups), "out", formats = c("csv", "xlsx"))
+```
+
+The standalone QA workbook tool reads pytest-compatible JUnit XML:
+
+```powershell
+Rscript build_excel_report.R test_results.xml test_results.xlsx
 
 # DataFrame versions of build_index (EPU groups)
 t <- run_index(archive, keywords, "2024-01", "2026-10", countries = "Nigeria")
@@ -168,7 +233,10 @@ counts  <- index_count_archive(archive, kw, groups = c("trade", "policy", "uncer
 history <- index_fit_history(counts, "2015-01", "2025-12"); scored <- index_score(counts, history)
 gdp_w   <- weights_gdp("my_gdp.csv", value_col = "GDP", aliases = c("Burkina Faso" = "Burkina-Faso"))
 aggregate_index(scored, gdp_w, groups = regions)    # also weights_equal / weights_population / weights_pca
-articles <- read_articles(archive, countries = "Ghana"); dedup_dedupe(articles); index_count(articles, kw)
+batches <- articles_for_each_batch(archive, identity, countries = "Ghana",
+                                   start = "2026-01", end = "2026-03")
+articles <- dedup_dedupe(do.call(rbind, batches))
+index_count(articles, kw)
 ```
 
 ---
@@ -176,6 +244,11 @@ articles <- read_articles(archive, countries = "Ghana"); dedup_dedupe(articles);
 ## Reference
 
 ### `build_index()` settings
+
+`build_index()` returns an R `ni_index_result`. By default it uses Python's
+CAPEnewsindex through the `python` on your PATH, or the interpreter set by
+`options(capenewsindex.python = "path/to/python")`.
+Use `options(capenewsindex.engine = "r")` for the standalone R implementation.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
@@ -188,9 +261,11 @@ articles <- read_articles(archive, countries = "Ghana"); dedup_dedupe(articles);
 | `gdp_frequency` | `"auto"`, `"annual"`, `"quarterly"` or `"monthly"` | `"auto"` |
 | `groups` | `list("Group" = c(countries))` (needs `gdp`) | one group of all countries |
 | `rules` | `"cape"` (as the CAPE EPU index) or `"legacy"` | `"cape"` |
-| `title` | chart heading | automatic |
-| `output`, `files` | folder; any of `excel`, `csv`, `chart`, `history`, `all` | none; `"excel"` |
+| `title` | dashboard heading | automatic |
+| `output`, `files` | folder; any of `dashboard`, `excel`, `csv`, `chart`, `history`, `all` | no folder; dashboard and Excel with Python, Excel with R |
 | `verbose` | print progress | `TRUE` |
+| `workers` | parallel archive-file readers | automatic with Python, one with R |
+| `cache` | reuse saved counts, with an optional cache path | on with Python, off with R |
 
 ### Method
 
@@ -219,18 +294,15 @@ the full comparison table.
 
 This R package covers the core pipeline: `match`, `dictionary`, `dedup`,
 `articles`, `index`, `aggregate`, `weights`, `pipeline`, `diagnostics`,
-`report`, `save`, `plot` and the `build_index()`/`ni_index_result` API.
+`report`, `save`, `plot`, offline HTML dashboards and the
+`build_index()`/`ni_index_result` API.
 
-**Not yet ported** from the Python library:
+The interactive research interface is available as a Shiny app in `app.R`
+(install the optional `shiny` package, then run `shiny::runApp()` from this
+package directory).
 
-- the self-contained HTML dashboard (`dashboard.py`/`app.py`);
-- the standalone Excel report builder script (`build_excel_report.py`);
-- `save_sql()`/`save_gsheet()`/`.docx`/`.pdf` report export;
-- the parallel, cached "fast" archive scanner (`fastscan.py`) -- this port
-  reads files sequentially; a future release may add a parallel/cached
-  reader for very large archives.
-
-These are tracked as follow-up work; contributions are welcome.
+The standalone R scanner (`index_count_archive()`) defaults to one worker and
+no cache. When enabled, its count cache is invalidated by archive file changes.
 
 ## Development
 

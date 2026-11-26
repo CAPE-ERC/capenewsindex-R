@@ -12,7 +12,8 @@ articles_for_each_batch(
   start = NULL,
   end = NULL,
   windows = NULL,
-  rules = "cape"
+  rules = "cape",
+  workers = 1L
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ folders are visited at all.}
 \item{windows}{Optional list of \code{c(start, end)} pairs; a month folder is
 visited if it falls in any of them.}
 
+\item{workers}{Number of parallel file-reading workers (default 1).}
+
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
 }
 \value{
@@ -38,6 +41,6 @@ A list of \code{fn}'s return values, one per batch.
 }
 \description{
 Unlike \code{\link[=read_articles]{read_articles()}}, groups and processes one (country, year-month)
-folder at a time via a callback, so \code{\link[=index_count_archive]{index_count_archive()}} never holds
-more than one batch of article text at once.
+folder at a time via a callback. Parallel reads retain at most one batch
+per worker.
 }

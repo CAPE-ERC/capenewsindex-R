@@ -19,9 +19,11 @@ build_index(
   groups = NULL,
   title = NULL,
   output = NULL,
-  files = "excel",
+  files = c("dashboard", "excel"),
   verbose = TRUE,
-  rules = "cape"
+  rules = "cape",
+  workers = NULL,
+  cache = TRUE
 )
 }
 \arguments{
@@ -56,17 +58,31 @@ indices (\code{result$groups}).}
 
 \item{title}{The dashboard/chart heading (default: automatic).}
 
-\item{output}{A folder to save the results in straight away.}
+\item{output}{A folder to save the results in straight away. The Python
+engine resolves relative output folders next to the running R script,
+or in the working directory for an interactive session.}
 
-\item{files}{What to write to \code{output} (default \code{c("excel")}).}
+\item{files}{What to write to \code{output} (Python default: dashboard and Excel).}
 
 \item{verbose}{Print progress to the console (default \code{TRUE}).}
 
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
+
+\item{workers}{Number of parallel file-reading workers. \code{NULL} lets Python
+use the available cores. The R engine defaults to one worker.}
+
+\item{cache}{\code{TRUE} for the default Python cache, \code{FALSE} to disable it,
+or a cache path. The R engine defaults to \code{FALSE}.}
 }
 \value{
 An \code{ni_index_result} object.
 }
 \description{
 Build an EPU-type index from a scraped-article archive in one call
+}
+\details{
+Uses Python's CAPEnewsindex to calculate the index and write any requested
+output. Install it with \code{python -m pip install CAPEnewsindex}. Set
+\code{options(capenewsindex.python = "path/to/python")} to select the interpreter.
+For the standalone R implementation, set \code{options(capenewsindex.engine = "r")}.
 }

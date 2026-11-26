@@ -63,7 +63,9 @@ NULL
 }
 
 #' @keywords internal
-.ni_html_unescape <- function(x) vapply(x, .ni_html_unescape_one, character(1), USE.NAMES = FALSE)
+.ni_html_unescape <- function(x) {
+  vapply(as.character(x), .ni_html_unescape_one, character(1), USE.NAMES = FALSE)
+}
 
 #' @keywords internal
 .ni_read_one_article_file <- function(file, country, encoding) {
@@ -97,6 +99,23 @@ NULL
   all
 }
 
+.ni_normalize_workers <- function(workers) {
+  if (is.null(workers)) workers <- 1L
+  if (length(workers) != 1L || !is.numeric(workers) || is.na(workers) ||
+      !is.finite(workers) || workers < 1 || workers != floor(workers)) {
+    stop("workers must be a positive whole number.", call. = FALSE)
+  }
+  as.integer(workers)
+}
+
+.ni_read_batch_files <- function(descriptor, encoding, rules) {
+  frames <- lapply(
+    descriptor$files,
+    function(file) .ni_read_one_article_file(file, descriptor$country, encoding)
+  )
+  .ni_finalize_articles(do.call(rbind, frames), rules)
+}
+
 #' Read every article file under `root` into one table
 #'
 #' Adds `country` (the top-level folder name) and `year_month` columns.
@@ -119,10 +138,13 @@ NULL
 #' @export
 read_articles <- function(root, countries = NULL, encoding = "UTF-8", rules = "cape") {
   selected <- .ni_resolve_countries(root, countries)
-  files <- character(0)
-  for (country in selected) files <- c(files, .ni_list_article_files(file.path(root, country)))
+  by_country <- lapply(selected, function(country) .ni_list_article_files(file.path(root, country)))
+  files <- unlist(by_country, use.names = FALSE)
+  rules <- rules_check(rules)
+  if (!length(files)) stop(sprintf("no article files found under %s", root), call. = FALSE)
+  file_countries <- setNames(rep(selected, lengths(by_country)), files)
   files <- unique(files)
-  if (rules_check(rules) == "cape") {
+  if (rules == "cape") {
     key <- vapply(files, function(f) {
       parts <- strsplit(f, "[/\\\\]")[[1]]
       n <- length(parts)
@@ -132,13 +154,8 @@ read_articles <- function(root, countries = NULL, encoding = "UTF-8", rules = "c
   } else {
     files <- sort(files)
   }
-  if (!length(files)) stop(sprintf("no article files found under %s", root), call. = FALSE)
-
-  country_of <- function(f) {
-    rel <- sub(paste0("^", gsub("([\\\\/.^$*+?()\\[\\]{}|])", "\\\\\\1", normalizePath(root, mustWork = FALSE)), "[/\\\\]?"), "", normalizePath(f, mustWork = FALSE))
-    strsplit(rel, "[/\\\\]")[[1]][1]
-  }
-  frames <- lapply(files, function(f) .ni_read_one_article_file(f, country_of(f), encoding))
+  frames <- Map(function(file, country) .ni_read_one_article_file(file, country, encoding),
+                files, unname(file_countries[files]))
   combined <- do.call(rbind, frames)
   .ni_finalize_articles(combined, rules)
 }
@@ -146,8 +163,8 @@ read_articles <- function(root, countries = NULL, encoding = "UTF-8", rules = "c
 #' Yield one small table per (country, year-month folder)
 #'
 #' Unlike [read_articles()], groups and processes one (country, year-month)
-#' folder at a time via a callback, so [index_count_archive()] never holds
-#' more than one batch of article text at once.
+#' folder at a time via a callback. Parallel reads retain at most one batch
+#' per worker.
 #'
 #' @param root Path to the archive directory.
 #' @param fn A function of one argument, called once per batch (a data frame)
@@ -158,14 +175,16 @@ read_articles <- function(root, countries = NULL, encoding = "UTF-8", rules = "c
 #'   folders are visited at all.
 #' @param windows Optional list of `c(start, end)` pairs; a month folder is
 #'   visited if it falls in any of them.
+#' @param workers Number of parallel file-reading workers (default 1).
 #' @param rules `"cape"` (default) or `"legacy"` (see [rules]).
 #' @return A list of `fn`'s return values, one per batch.
 #' @export
 articles_for_each_batch <- function(root, fn, countries = NULL, encoding = "UTF-8",
-                                     start = NULL, end = NULL, windows = NULL, rules = "cape") {
+                                     start = NULL, end = NULL, windows = NULL, rules = "cape",
+                                     workers = 1L) {
+  workers <- .ni_normalize_workers(workers)
   selected <- .ni_resolve_countries(root, countries)
-  found_any <- FALSE
-  out <- list()
+  batches <- list()
   for (country in selected) {
     country_root <- file.path(root, country)
     files <- .ni_list_article_files(country_root)
@@ -189,12 +208,45 @@ articles_for_each_batch <- function(root, fn, countries = NULL, encoding = "UTF-
       } else {
         month_files <- sort(month_files)
       }
-      frames <- lapply(month_files, function(f) .ni_read_one_article_file(f, country, encoding))
-      batch <- .ni_finalize_articles(do.call(rbind, frames), rules)
-      found_any <- TRUE
-      out[[length(out) + 1]] <- fn(batch)
+      batches[[length(batches) + 1L]] <- list(country = country, month = ym, files = month_files)
     }
   }
-  if (!found_any) stop(sprintf("no article files found under %s", root), call. = FALSE)
+  if (!length(batches)) stop(sprintf("no article files found under %s", root), call. = FALSE)
+  out <- vector("list", length(batches))
+  if (workers == 1L || length(batches) == 1L) {
+    for (i in seq_along(batches)) {
+      out[[i]] <- fn(.ni_read_batch_files(batches[[i]], encoding, rules))
+    }
+    return(out)
+  }
+
+  worker_names <- c(
+    ".ni_required_columns", ".ni_read_one_article_file", ".ni_finalize_articles",
+    ".ni_html_unescape", ".ni_html_unescape_one", ".ni_html_entities", ".ni_vlookup",
+    ".ni_rules_values", ".ni_rules_default", "rules_check", "%||%",
+    ".ni_read_batch_files"
+  )
+  worker_objects <- mget(worker_names, envir = environment(articles_for_each_batch),
+                         inherits = TRUE)
+  for (name in names(worker_objects)) {
+    if (is.function(worker_objects[[name]])) {
+      environment(worker_objects[[name]]) <- .GlobalEnv
+    }
+  }
+  worker_environment <- list2env(worker_objects, parent = emptyenv())
+  cluster <- parallel::makeCluster(workers)
+  on.exit(parallel::stopCluster(cluster), add = TRUE)
+  parallel::clusterExport(cluster, varlist = worker_names, envir = worker_environment)
+
+  for (first in seq.int(1L, length(batches), by = workers)) {
+    indices <- first:min(first + workers - 1L, length(batches))
+    batch_tables <- parallel::parLapply(
+      cluster, batches[indices], .ni_read_batch_files,
+      encoding = encoding, rules = rules
+    )
+    for (i in seq_along(indices)) {
+      out[[indices[i]]] <- fn(batch_tables[[i]])
+    }
+  }
   out
 }

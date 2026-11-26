@@ -22,13 +22,14 @@ NULL
 }
 
 .ni_read_and_count <- function(root, keywords, countries, verbose, start = NULL, end = NULL,
-                               windows = NULL, rules = "cape") {
+                               windows = NULL, rules = "cape", workers = 1L, cache = FALSE) {
   kw <- .ni_load_dictionary(keywords, verbose)
   .ni_log(verbose, sprintf("Reading articles from %s ...", root))
   progress <- if (verbose) function(msg) message(paste0("  ", msg)) else NULL
   t0 <- Sys.time()
   counts <- index_count_archive(root, kw, countries = countries, progress = progress, start = start,
-                                end = end, windows = windows, rules = rules)
+                                end = end, windows = windows, rules = rules,
+                                workers = workers, cache = cache)
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   .ni_log(verbose, sprintf("Counted %s articles (%s EPU) across %d countr(y/ies) in %.1fs.",
                            format(sum(counts$all_articles), big.mark = ","),
@@ -50,10 +51,14 @@ NULL
 #' @param countries `NULL`/`"all"` for every folder, or a character vector.
 #' @param verbose Print progress to the console (default `TRUE`).
 #' @param rules `"cape"` (default) or `"legacy"` (see [rules]).
+#' @param workers Number of parallel file-reading workers (default 1).
+#' @param cache `FALSE` (default), `TRUE` for the user cache directory, or a cache path.
 #' @return A data frame as from [index_compute_index()].
 #' @export
-run_index <- function(root, keywords, start, end, countries = NULL, verbose = TRUE, rules = "cape") {
-  counts <- .ni_read_and_count(root, keywords, countries, verbose, start = start, end = end, rules = rules)
+run_index <- function(root, keywords, start, end, countries = NULL, verbose = TRUE, rules = "cape",
+                      workers = 1L, cache = FALSE) {
+  counts <- .ni_read_and_count(root, keywords, countries, verbose, start = start, end = end,
+                               rules = rules, workers = workers, cache = cache)
   .ni_log(verbose, sprintf("Computing index for %s..%s ...", start, end))
   result <- index_compute_index(counts, start, end)
   .ni_log(verbose, sprintf("Done: %d country-month rows.", nrow(result)))
@@ -76,10 +81,13 @@ run_index <- function(root, keywords, start, end, countries = NULL, verbose = TR
 #' @param countries `NULL`/`"all"` for every folder, or a character vector.
 #' @param verbose Print progress to the console (default `TRUE`).
 #' @param rules `"cape"` (default) or `"legacy"` (see [rules]).
+#' @param workers Number of parallel file-reading workers (default 1).
+#' @param cache `FALSE` (default), `TRUE` for the user cache directory, or a cache path.
 #' @return A list with `result` (as from [index_score_windows()]) and `history`.
 #' @export
 run_index_with_history <- function(root, keywords, windows, history = NULL, history_start = NULL,
-                                    history_end = NULL, countries = NULL, verbose = TRUE, rules = "cape") {
+                                    history_end = NULL, countries = NULL, verbose = TRUE, rules = "cape",
+                                    workers = 1L, cache = FALSE) {
   if (is.null(history) && (is.null(history_start) || is.null(history_end))) {
     stop("pass either history, or both history_start and history_end, to fit one", call. = FALSE)
   }
@@ -90,7 +98,8 @@ run_index_with_history <- function(root, keywords, windows, history = NULL, hist
   required_windows <- windows
   if (is.null(history)) required_windows <- c(required_windows, list(c(history_start, history_end)))
 
-  counts <- .ni_read_and_count(root, keywords, countries, verbose, windows = required_windows, rules = rules)
+  counts <- .ni_read_and_count(root, keywords, countries, verbose, windows = required_windows,
+                               rules = rules, workers = workers, cache = cache)
 
   fitted_fresh <- is.null(history)
   if (fitted_fresh) {

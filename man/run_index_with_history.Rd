@@ -13,7 +13,9 @@ run_index_with_history(
   history_end = NULL,
   countries = NULL,
   verbose = TRUE,
-  rules = "cape"
+  rules = "cape",
+  workers = 1L,
+  cache = FALSE
 )
 }
 \arguments{
@@ -32,6 +34,10 @@ run_index_with_history(
 \item{verbose}{Print progress to the console (default \code{TRUE}).}
 
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
+
+\item{workers}{Number of parallel file-reading workers (default 1).}
+
+\item{cache}{\code{FALSE} (default), \code{TRUE} for the user cache directory, or a cache path.}
 }
 \value{
 A list with \code{result} (as from \code{\link[=index_score_windows]{index_score_windows()}}) and \code{history}.

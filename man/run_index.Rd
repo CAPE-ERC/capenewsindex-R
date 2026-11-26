@@ -11,7 +11,9 @@ run_index(
   end,
   countries = NULL,
   verbose = TRUE,
-  rules = "cape"
+  rules = "cape",
+  workers = 1L,
+  cache = FALSE
 )
 }
 \arguments{
@@ -26,6 +28,10 @@ run_index(
 \item{verbose}{Print progress to the console (default \code{TRUE}).}
 
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
+
+\item{workers}{Number of parallel file-reading workers (default 1).}
+
+\item{cache}{\code{FALSE} (default), \code{TRUE} for the user cache directory, or a cache path.}
 }
 \value{
 A data frame as from \code{\link[=index_compute_index]{index_compute_index()}}.

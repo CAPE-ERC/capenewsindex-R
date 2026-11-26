@@ -2,19 +2,21 @@
 % Please edit documentation in R/save.R
 \name{save_report}
 \alias{save_report}
-\title{Render a one-page report to a file (\code{.html}/\code{.md}/\code{.markdown})}
+\title{Render a report to \code{.html}, \code{.md}, \code{.docx} or \code{.pdf}}
 \usage{
-save_report(result, path)
+save_report(result, path, format = NULL)
 }
 \arguments{
 \item{result}{A data frame.}
 
 \item{path}{Output path.}
+
+\item{format}{Optional format override, with or without a leading dot.}
 }
 \value{
 \code{path}, invisibly.
 }
 \description{
-A thin alias for \code{\link[=report_index]{report_index()}}, kept for naming parity with the
-\verb{save_*} family.
+HTML and Markdown use \code{\link[=report_index]{report_index()}}; DOCX and PDF require optional
+packages and, for PDF, a working LaTeX installation.
 }

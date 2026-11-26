@@ -20,7 +20,9 @@ index_count_archive(
   end = NULL,
   windows = NULL,
   groups = EPU_GROUPS,
-  rules = "cape"
+  rules = "cape",
+  workers = 1L,
+  cache = FALSE
 )
 }
 \arguments{
@@ -43,6 +45,10 @@ index_count_archive(
 \item{groups}{Keyword groups required for a match (default \link{EPU_GROUPS}).}
 
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
+
+\item{workers}{Number of parallel file-reading workers (default 1).}
+
+\item{cache}{\code{FALSE} (default), \code{TRUE} for the user cache directory, or a cache path.}
 }
 \value{
 A data frame with \code{country}, \code{site}, \code{year_month}, \code{epu_articles}, \code{all_articles}.
@@ -51,5 +57,5 @@ A data frame with \code{country}, \code{site}, \code{year_month}, \code{epu_arti
 Equivalent to \code{index_count(dedup_dedupe(read_articles(root, countries = countries)), dictionary)} with the default \code{dedupe = TRUE}, computed one
 (country, year-month folder) batch at a time (see
 \code{\link[=articles_for_each_batch]{articles_for_each_batch()}}), so article text is never held for more than
-one batch at once.
+one batch per worker at a time. Parallel reads are opt-in.
 }

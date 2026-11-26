@@ -26,10 +26,12 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1)
+SystemRequirements: Python (>= 3.10) with CAPEnewsindex (default build_index engine)
 Imports:
     stringi,
     jsonlite,
     digest,
+    parallel,
     utils,
     stats,
     tools
@@ -37,9 +39,16 @@ Suggests:
     testthat (>= 3.0.0),
     openxlsx,
     ggplot2,
+    patchwork,
     scales,
     arrow,
-    withr
+    withr,
+    DBI,
+    googlesheets4,
+    officer,
+    rmarkdown,
+    shiny,
+    xml2
 Config/testthat/edition: 3
 URL: https://github.com/CAPE-ERC/capenewsindex-R
 BugReports: https://github.com/CAPE-ERC/capenewsindex-R/issues

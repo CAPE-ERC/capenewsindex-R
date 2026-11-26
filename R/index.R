@@ -100,17 +100,38 @@ index_count <- function(articles, dictionary, country_col = "country", site_col 
 #' @param start,end,windows As in [articles_for_each_batch()].
 #' @param groups Keyword groups required for a match (default [EPU_GROUPS]).
 #' @param rules `"cape"` (default) or `"legacy"` (see [rules]).
+#' @param workers Number of parallel file-reading workers (default 1).
+#' @param cache `FALSE` (default), `TRUE` for the user cache directory, or a cache path.
 #' @return A data frame with `country`, `site`, `year_month`, `epu_articles`, `all_articles`.
 #' @export
 index_count_archive <- function(root, dictionary, countries = NULL, encoding = "UTF-8", dedupe = TRUE,
                                  country_col = "country", site_col = "site", month_col = "year_month",
                                  title_col = "title", text_col = "text", progress = NULL,
-                                 start = NULL, end = NULL, windows = NULL, groups = EPU_GROUPS, rules = "cape") {
+                                 start = NULL, end = NULL, windows = NULL, groups = EPU_GROUPS,
+                                 rules = "cape", workers = 1L, cache = FALSE) {
+  workers <- .ni_normalize_workers(workers)
+  selected <- .ni_resolve_countries(root, countries)
   if ("*" %in% names(dictionary$countries)) {
-    dictionary <- dictionary_for_countries(dictionary, .ni_resolve_countries(root, countries))
+    dictionary <- dictionary_for_countries(dictionary, selected)
+  }
+  cache_file <- .ni_index_counts_cache_file(
+    root, selected, dictionary, groups, encoding, dedupe, rules, country_col,
+    site_col, month_col, title_col, text_col, start, end, windows, cache
+  )
+  if (!is.null(cache_file) && file.exists(cache_file)) {
+    cached <- .ni_read_csv_utf8(cache_file)
+    required <- c("country", "site", "year_month", "epu_articles", "all_articles")
+    if (!all(required %in% names(cached))) {
+      stop(sprintf("invalid article-count cache file: %s", cache_file), call. = FALSE)
+    }
+    if (!is.null(progress)) progress(sprintf("Using cached article counts from %s", cache_file))
+    cached <- cached[order(cached$country, cached$site, cached$year_month), , drop = FALSE]
+    rownames(cached) <- NULL
+    return(cached)
   }
   parts <- articles_for_each_batch(
-    root, countries = countries, encoding = encoding, start = start, end = end, windows = windows, rules = rules,
+    root, countries = selected, encoding = encoding, start = start, end = end,
+    windows = windows, rules = rules, workers = workers,
     fn = function(batch) {
       country <- if (nrow(batch)) as.character(batch[[country_col]][1]) else "?"
       months <- if (nrow(batch)) sort(unique(as.character(batch[[month_col]]))) else character(0)
@@ -133,7 +154,81 @@ index_count_archive <- function(root, dictionary, countries = NULL, encoding = "
   result <- aggregate(combined[c("epu_articles", "all_articles")],
                        by = list(country = combined$country, site = combined$site, year_month = combined$year_month),
                        FUN = sum)
-  result[order(result$country, result$site, result$year_month), , drop = FALSE]
+  result <- result[order(result$country, result$site, result$year_month), , drop = FALSE]
+  rownames(result) <- NULL
+  if (!is.null(cache_file)) {
+    dir.create(dirname(cache_file), recursive = TRUE, showWarnings = FALSE)
+    temp_file <- tempfile(pattern = "index-counts-", tmpdir = dirname(cache_file), fileext = ".csv")
+    on.exit(unlink(temp_file), add = TRUE)
+    utils::write.csv(result, temp_file, row.names = FALSE)
+    if (!file.copy(temp_file, cache_file, overwrite = TRUE)) {
+      stop(sprintf("could not write article-count cache: %s", cache_file), call. = FALSE)
+    }
+  }
+  result
+}
+
+.ni_index_counts_cache_file <- function(root, countries, dictionary, groups, encoding,
+                                         dedupe, rules, country_col, site_col, month_col,
+                                         title_col, text_col, start, end, windows, cache) {
+  if (is.null(cache) || identical(cache, FALSE)) return(NULL)
+  if (identical(cache, TRUE)) {
+    cache_path <- file.path(tools::R_user_dir("capenewsindex", "cache"),
+                            "index-count-cache")
+  } else if (is.character(cache) && length(cache) == 1L && nzchar(cache)) {
+    cache_path <- path.expand(cache)
+  } else {
+    stop("cache must be FALSE, TRUE, or a non-empty cache path.", call. = FALSE)
+  }
+  if (dir.exists(cache_path) || !nzchar(tools::file_ext(cache_path))) {
+    cache_dir <- cache_path
+    cache_stem <- "index-counts"
+  } else {
+    cache_dir <- dirname(cache_path)
+    cache_stem <- tools::file_path_sans_ext(basename(cache_path))
+  }
+
+  files <- unlist(lapply(countries, function(country) {
+    .ni_list_article_files(file.path(root, country))
+  }), use.names = FALSE)
+  if (!length(files)) return(NULL)
+  month <- basename(dirname(files))
+  wanted <- rep(TRUE, length(files))
+  if (!is.null(start)) wanted <- wanted & month >= start
+  if (!is.null(end)) wanted <- wanted & month <= end
+  if (!is.null(windows)) {
+    inside <- rep(FALSE, length(files))
+    for (window in windows) {
+      inside <- inside | (month >= window[1] & month <= window[2])
+    }
+    wanted <- wanted & inside
+  }
+  files <- files[wanted]
+  if (!length(files)) return(NULL)
+  info <- file.info(files)
+  file_table <- data.frame(
+    path = normalizePath(files, winslash = "/", mustWork = TRUE),
+    size = info$size,
+    modified = as.numeric(info$mtime),
+    stringsAsFactors = FALSE
+  )
+  file_table <- file_table[order(file_table$path), , drop = FALSE]
+  key <- digest::digest(
+    list(
+      root = normalizePath(root, winslash = "/", mustWork = TRUE),
+      files = file_table,
+      dictionary = dictionary_fingerprint(dictionary),
+      groups = groups,
+      encoding = encoding,
+      dedupe = dedupe,
+      rules = rules_check(rules),
+      columns = c(country_col, site_col, month_col, title_col, text_col),
+      start = start, end = end, windows = windows
+    ),
+    algo = "sha256"
+  )
+  dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+  file.path(cache_dir, paste0(cache_stem, "-", key, ".csv"))
 }
 
 #' Frozen history scaling parameters for a country index
@@ -182,11 +277,11 @@ print.ni_history <- function(x, ...) {
 history_save <- function(history, path) {
   payload <- list(start = history$start, end = history$end,
                    dictionary_fingerprint = history$dictionary_fingerprint,
-                   library_version = history$library_version, countries = list())
+                   library_version = history$library_version, countries = stats::setNames(list(), character()))
   for (country in sort(names(history$mu))) {
-    payload$countries[[country]] <- list(mu = history$mu[[country]], sites = history$sigma[[country]])
+    payload$countries[[country]] <- list(mu = history$mu[[country]], sites = as.list(history$sigma[[country]]))
   }
-  writeLines(jsonlite::toJSON(payload, auto_unbox = TRUE, pretty = TRUE, digits = NA), path, useBytes = TRUE)
+  writeLines(jsonlite::toJSON(payload, auto_unbox = TRUE, pretty = TRUE, digits = 17), path, useBytes = TRUE)
   invisible(path)
 }
 
