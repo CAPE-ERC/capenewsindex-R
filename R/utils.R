@@ -12,7 +12,9 @@ digest_sha256 <- function(text) {
 .ni_read_csv_utf8 <- function(path, ...) {
   raw <- readBin(path, "raw", n = file.info(path)$size)
   if (length(raw) >= 3 && identical(raw[1:3], as.raw(c(0xEF, 0xBB, 0xBF)))) raw <- raw[-(1:3)]
-  con <- rawConnection(raw)
+  text <- rawToChar(raw)
+  Encoding(text) <- "UTF-8"
+  con <- textConnection(text)
   on.exit(close(con))
   utils::read.csv(con, stringsAsFactors = FALSE, encoding = "UTF-8", check.names = FALSE, ...)
 }

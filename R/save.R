@@ -23,7 +23,7 @@ NULL
 #' @export
 save_result <- function(result, path, ...) {
   suffix <- tolower(tools::file_ext(path))
-  name <- .ni_savers_by_suffix[[suffix]]
+  name <- .ni_vlookup(.ni_savers_by_suffix, suffix)
   if (is.null(name)) stop(sprintf("unsupported extension %s for %s; supported: %s", deparse(suffix), path,
                                   paste(sort(names(.ni_savers_by_suffix)), collapse = ", ")), call. = FALSE)
   get(name)(result, path, ...)
