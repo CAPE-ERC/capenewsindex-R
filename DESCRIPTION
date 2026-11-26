@@ -1,0 +1,46 @@
+Package: capenewsindex
+Title: Build News-Based Uncertainty Indices from Newspaper Archives
+Version: 0.1.0
+Authors@R: c(
+    person("Shakir Adeyemi", "Tewogbade", role = c("aut", "cre", "cph"),
+           email = "113283849+chaqBD@users.noreply.github.com",
+           comment = c(GitHub = "chaqBD")),
+    person("Ayodeji", "Badmus", role = "aut"),
+    person("Akande Omotayo", "Emmanuel", role = "aut"),
+    person("Honey Adenike", "Adeleke", role = "aut"),
+    person("Kafayat", "Alobaloke", role = "aut"),
+    person("Taiwo", "Oyedamola", role = "aut"),
+    person("Pelumi", "Oluwategbe", role = "aut"),
+    person("Samuel", "Monday", role = "aut"),
+    person("Laniran", "Temitope", role = "aut"),
+    person("CAPE Economic Research and Consulting", role = "cph"))
+Description: Build news-based uncertainty indices (EPU, TPU, or any index
+    defined from two or more keyword groups) from newspaper archives, for
+    any country and language, using the Baker, Bloom and Davis (2016)
+    method <doi:10.1093/qje/qjw024>. Supply the articles, the keywords and,
+    for group indices, GDP. One call gives country indices (with or without
+    a history period) and GDP-weighted indices for groups of countries.
+    This is the R counterpart of the Python 'CAPEnewsindex' library
+    (<https://github.com/CAPE-ERC/cape-newsindex>).
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends: R (>= 4.1)
+Imports:
+    stringi,
+    jsonlite,
+    digest,
+    utils,
+    stats,
+    tools
+Suggests:
+    testthat (>= 3.0.0),
+    openxlsx,
+    ggplot2,
+    scales,
+    arrow,
+    withr
+Config/testthat/edition: 3
+URL: https://github.com/CAPE-ERC/capenewsindex-R
+BugReports: https://github.com/CAPE-ERC/capenewsindex-R/issues
+Config/roxygen2/version: 8.1.1
