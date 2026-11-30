@@ -2,7 +2,7 @@ Package: capenewsindex
 Title: Build News-Based Uncertainty Indices from Newspaper Archives
 Version: 0.1.0
 Authors@R: c(
-    person("Shakir Adeyemi", "Tewogbade", role = c("aut", "cre", "cph"),
+    person("Shakir Adeyemi", "Tewogbade", role = c("aut", "cph"),
            email = "113283849+chaqBD@users.noreply.github.com",
            comment = c(GitHub = "chaqBD")),
     person("Ayodeji", "Badmus", role = "aut"),
@@ -13,7 +13,8 @@ Authors@R: c(
     person("Pelumi", "Oluwategbe", role = "aut"),
     person("Samuel", "Monday", role = "aut"),
     person("Laniran", "Temitope", role = "aut"),
-    person("CAPE Economic Research and Consulting", role = "cph"))
+    person("CAPE ERC", role = c("cre", "cph"),
+           email = "info@capeeconomicconsult.com"))
 Description: Build news-based uncertainty indices (EPU, TPU, or any index
     defined from two or more keyword groups) from newspaper archives, for
     any country and language, using the Baker, Bloom and Davis (2016)

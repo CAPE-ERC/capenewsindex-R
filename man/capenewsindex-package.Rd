@@ -25,7 +25,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Shakir Adeyemi Tewogbade \email{113283849+chaqBD@users.noreply.github.com} (GitHub: chaqBD) [copyright holder]
+\strong{Maintainer}: CAPE ERC \email{info@capeeconomicconsult.com} [copyright holder]
 
 Authors:
 \itemize{
@@ -38,11 +38,6 @@ Authors:
   \item Pelumi Oluwategbe
   \item Samuel Monday
   \item Laniran Temitope
-}
-
-Other contributors:
-\itemize{
-  \item CAPE Economic Research and Consulting [copyright holder]
 }
 
 }

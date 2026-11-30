@@ -22,6 +22,9 @@ result_save(result, folder = NULL, files = "excel", version = "both")
 \code{files} -- what to write (default: Excel): \code{"excel"} one workbook, one
 sheet per table; \code{"csv"} the same tables as separate CSV files; \code{"chart"}
 the main chart as a PNG image; \code{"dashboard"} a self-contained offline
-HTML dashboard. \code{"all"} writes all outputs except history. \code{version}:
+HTML dashboard. \code{"all"} writes all of them. \code{version}:
 \code{"history"} also writes \code{history.json}.
+}
+\details{
+Use \code{\link[=dashboard_build]{dashboard_build()}} or \code{\link[=dashboard_write]{dashboard_write()}} for an offline HTML dashboard.
 }

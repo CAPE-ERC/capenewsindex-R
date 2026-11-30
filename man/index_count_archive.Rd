@@ -57,5 +57,5 @@ A data frame with \code{country}, \code{site}, \code{year_month}, \code{epu_arti
 Equivalent to \code{index_count(dedup_dedupe(read_articles(root, countries = countries)), dictionary)} with the default \code{dedupe = TRUE}, computed one
 (country, year-month folder) batch at a time (see
 \code{\link[=articles_for_each_batch]{articles_for_each_batch()}}), so article text is never held for more than
-one batch per worker at a time. Parallel reads are opt-in.
+one batch at once.
 }

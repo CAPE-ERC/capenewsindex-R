@@ -4,9 +4,7 @@
 \alias{save}
 \title{Save/load a result table in the format a team actually uses}
 \description{
-Every function that needs a package beyond this package's hard
-dependencies (\code{openxlsx} for \code{.xlsx}, \code{arrow} for \code{.parquet}) requires it
-lazily and raises a clear error naming the package to install if it's
-missing. Loading this package itself never requires either of them.
+Optional packages (\code{openxlsx}, \code{arrow}, \code{DBI}, \code{googlesheets4}, \code{officer},
+and \code{rmarkdown}) are required lazily by the functions that use them.
 }
 \keyword{internal}

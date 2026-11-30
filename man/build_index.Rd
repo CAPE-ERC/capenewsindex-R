@@ -78,11 +78,8 @@ or a cache path. The R engine defaults to \code{FALSE}.}
 An \code{ni_index_result} object.
 }
 \description{
-Build an EPU-type index from a scraped-article archive in one call
-}
-\details{
 Uses Python's CAPEnewsindex to calculate the index and write any requested
-output. Install it with \code{python -m pip install CAPEnewsindex}. Set
+output. Install it with \verb{python -m pip install CAPEnewsindex}. Set
 \code{options(capenewsindex.python = "path/to/python")} to select the interpreter.
 For the standalone R implementation, set \code{options(capenewsindex.engine = "r")}.
 }

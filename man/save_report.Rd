@@ -17,6 +17,7 @@ save_report(result, path, format = NULL)
 \code{path}, invisibly.
 }
 \description{
-HTML and Markdown use \code{\link[=report_index]{report_index()}}; DOCX and PDF require optional
-packages and, for PDF, a working LaTeX installation.
+\code{.docx} requires the optional \code{officer} package. \code{.pdf} requires
+\code{rmarkdown}, Pandoc, and a working LaTeX installation. HTML and Markdown
+use \code{\link[=report_index]{report_index()}}.
 }

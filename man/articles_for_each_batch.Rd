@@ -32,9 +32,9 @@ folders are visited at all.}
 \item{windows}{Optional list of \code{c(start, end)} pairs; a month folder is
 visited if it falls in any of them.}
 
-\item{workers}{Number of parallel file-reading workers (default 1).}
-
 \item{rules}{\code{"cape"} (default) or \code{"legacy"} (see \link{rules}).}
+
+\item{workers}{Number of parallel file-reading workers (default 1).}
 }
 \value{
 A list of \code{fn}'s return values, one per batch.

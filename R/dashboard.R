@@ -156,7 +156,7 @@ dashboard_build <- function(result, months = 12L, version = "both", title = NULL
     '<div class="toolbar">', version_controls, '<span id="version-label">',
     .ni_dashboard_escape(versions[[1L]]$label), '</span></div>',
     "<main>", paste0(page_sections, collapse = ""), "</main>",
-    '<footer>CAPE Economic Research and Consulting | capenewsindex</footer>',
+    '<footer>CAPE ERC | capenewsindex</footer>',
     '<script type="application/json" id="dashboard-data">', json, "</script><script>",
     .ni_dashboard_asset("dashboard.js"), "</script></body></html>"
   )

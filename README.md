@@ -13,7 +13,7 @@ GDP-weighted indices for groups of countries you define.
 
 This is the **R counterpart** of the Python
 [`CAPEnewsindex`](https://github.com/CAPE-ERC/cape-newsindex) library,
-developed by **CAPE Economic Research and Consulting**. It ports the core
+developed by **CAPE ERC**. It ports the core
 pipeline -- keyword dictionaries, article reading, matching, deduplication,
 index construction, GDP-weighted group aggregation, reporting, plotting,
 offline dashboards and the interactive research app.
@@ -317,11 +317,11 @@ devtools::check()
 ## Citation
 
 ```
-CAPE Economic Research and Consulting. capenewsindex: news-based uncertainty indices from
+CAPE ERC. capenewsindex: news-based uncertainty indices from
 newspaper archives (R port). https://github.com/CAPE-ERC/capenewsindex-R
 
 Baker, S. R., Bloom, N. and Davis, S. J. (2016). Measuring Economic Policy Uncertainty.
 Quarterly Journal of Economics, 131(4), 1593-1636.
 ```
 
-MIT License (c) 2026 Shakir Adeyemi Tewogbade and CAPE Economic Research and Consulting
+MIT License (c) 2026 Shakir Adeyemi Tewogbade and CAPE ERC
