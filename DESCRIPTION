@@ -27,7 +27,6 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Depends: R (>= 4.1)
-SystemRequirements: Python (>= 3.10) with CAPEnewsindex (default build_index engine)
 Imports:
     stringi,
     jsonlite,

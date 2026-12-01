@@ -27,7 +27,6 @@
 }
 
 test_that("build_index runs end-to-end on a synthetic archive (no history)", {
-  withr::local_options(capenewsindex.engine = "r")
   root <- withr::local_tempdir()
   .ni_make_archive(root)
   kw <- list(
@@ -53,7 +52,6 @@ test_that("read_articles takes the country from the archive folder", {
 })
 
 test_that("standalone legacy builds count titles when every article body is blank", {
-  withr::local_options(capenewsindex.engine = "r")
   root <- withr::local_tempdir()
   .ni_make_archive(root, "Nigeria")
   kw <- list(economic = "economic", policy = "policy", uncertainty = "uncertainty")
@@ -67,11 +65,6 @@ test_that("standalone legacy builds count titles when every article body is blan
 })
 
 test_that("build_index runs for Nigeria and Morocco", {
-  python <- getOption("capenewsindex.python", Sys.which("python"))
-  skip_if(!nzchar(python), "Python interpreter is unavailable")
-  status <- system2(python, c("-c", shQuote("import CAPEnewsindex")), stdout = FALSE, stderr = FALSE)
-  skip_if(status != 0L, "Python CAPEnewsindex is unavailable")
-  withr::local_options(capenewsindex.engine = "python")
   root <- withr::local_tempdir()
   .ni_make_archive(root, c("Nigeria", "Morocco"))
   kw <- list(
@@ -91,7 +84,6 @@ test_that("build_index runs for Nigeria and Morocco", {
 })
 
 test_that("build_index with a history period returns both versions", {
-  withr::local_options(capenewsindex.engine = "r")
   root <- withr::local_tempdir()
   .ni_make_archive(root)
   kw <- list("*" = list(economic = "economic", policy = "policy", uncertainty = "uncertainty"))
@@ -103,7 +95,6 @@ test_that("build_index with a history period returns both versions", {
 })
 
 test_that("build_index rejects an unknown country with a helpful message", {
-  withr::local_options(capenewsindex.engine = "r")
   root <- withr::local_tempdir()
   .ni_make_archive(root)
   kw <- list("*" = list(economic = "economic", policy = "policy", uncertainty = "uncertainty"))
@@ -114,7 +105,6 @@ test_that("build_index rejects an unknown country with a helpful message", {
 })
 
 test_that("result_table, result_show and result_wide work on a built result", {
-  withr::local_options(capenewsindex.engine = "r")
   root <- withr::local_tempdir()
   .ni_make_archive(root)
   kw <- list("*" = list(economic = "economic", policy = "policy", uncertainty = "uncertainty"))

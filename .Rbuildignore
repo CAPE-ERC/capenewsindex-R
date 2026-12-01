@@ -4,3 +4,9 @@
 ^\.github$
 ^checkresult$
 ^examples$
+^\.claude$
+^LICENSE\.md$
+^README\.txt$
+^app\.R$
+^build_excel_report\.R$
+^my_results_R$

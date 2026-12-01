@@ -415,11 +415,6 @@ result_save <- function(result, folder = NULL, files = "excel", version = "both"
 
 #' Build an EPU-type index from a scraped-article archive in one call
 #'
-#' Uses Python's CAPEnewsindex to calculate the index and write any requested
-#' output. Install it with `python -m pip install CAPEnewsindex`. Set
-#' `options(capenewsindex.python = "path/to/python")` to select the interpreter.
-#' For the standalone R implementation, set `options(capenewsindex.engine = "r")`.
-#'
 #' @param archive Path to the archive (`<archive>/<country>/<newspaper>/<YYYY-MM>/articles_*.csv(.gz)`).
 #' @param keywords Your keywords: an `.xlsx`/`.csv` sheet, a `.txt`/`.json`
 #'   file, or an R list. [keywords_template()] writes a template to start from.
@@ -439,41 +434,20 @@ result_save <- function(result, folder = NULL, files = "excel", version = "both"
 #' @param gdp_frequency `"auto"` (default), `"annual"`, `"quarterly"` or `"monthly"`.
 #' @param groups The blocks to build: `list("Block" = c(countries))`. Needs `gdp`.
 #' @param title The dashboard/chart heading (default: automatic).
-#' @param output A folder to save the results in straight away. The Python
-#'   engine resolves relative output folders next to the running R script,
-#'   or in the working directory for an interactive session.
-#' @param files What to write to `output` (Python default: dashboard and Excel).
+#' @param output A folder to save the results in straight away.
+#' @param files What to write to `output` (default `c("excel")`).
 #' @param verbose Print progress to the console (default `TRUE`).
 #' @param rules `"cape"` (default) or `"legacy"` (see [rules]).
-#' @param workers Number of parallel file-reading workers. `NULL` lets Python
-#'   use the available cores. The R engine defaults to one worker.
-#' @param cache `TRUE` for the default Python cache, `FALSE` to disable it,
-#'   or a cache path. The R engine defaults to `FALSE`.
+#' @param workers Number of parallel file-reading workers (default 1).
+#' @param cache `FALSE` (default) to skip caching, `TRUE` for the user cache
+#'   directory, or a cache path.
 #' @return An `ni_index_result` object.
 #' @export
 build_index <- function(archive, keywords, countries = "all", start = NULL, end = NULL, history = NULL,
                         index = c("economic", "policy", "uncertainty"), name = NULL, gdp = NULL,
                         gdp_names = NULL, gdp_frequency = "auto", groups = NULL, title = NULL,
-                        output = NULL, files = c("dashboard", "excel"), verbose = TRUE, rules = "cape",
-                        workers = NULL, cache = TRUE) {
-  args <- list(
-    archive = archive, keywords = keywords, countries = countries, start = start, end = end,
-    history = history, index = index, name = name, gdp = gdp, gdp_names = gdp_names,
-    gdp_frequency = gdp_frequency, groups = groups, title = title, output = output,
-    files = files, verbose = verbose, rules = rules, workers = workers, cache = cache
-  )
-  engine <- match.arg(getOption("capenewsindex.engine", "python"), c("python", "r"))
-  if (engine == "r") {
-    if (missing(files)) args$files <- "excel"
-    if (missing(cache)) args$cache <- FALSE
-    return(do.call(.ni_build_index_r, args))
-  }
-  .ni_build_index_python(args)
-}
-
-.ni_build_index_r <- function(archive, keywords, countries, start, end, history, index, name,
-                              gdp, gdp_names, gdp_frequency, groups, title, output, files,
-                              verbose, rules, workers, cache) {
+                        output = NULL, files = "excel", verbose = TRUE, rules = "cape",
+                        workers = NULL, cache = FALSE) {
   t0 <- Sys.time()
   rules <- rules_check(rules)
 

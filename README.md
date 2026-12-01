@@ -28,19 +28,15 @@ Its 60 examples follow the Python user manual's A1–A60 numbering.
 ## Install
 
 ```r
+install.packages("capenewsindex", repos = c("https://cape-erc.r-universe.dev", "https://cloud.r-project.org"))
+```
+
+or straight from GitHub:
+
+```r
 # install.packages("remotes")
 remotes::install_github("CAPE-ERC/capenewsindex-R")
 ```
-
-For the Python-backed engine, install CAPEnewsindex in the interpreter R
-will use:
-
-```sh
-python -m pip install "CAPEnewsindex[excel]"
-```
-
-For a standalone R session, set `options(capenewsindex.engine = "r")`.
-Python is required only when `build_index()` uses the Python engine.
 
 | Suggested package | Adds |
 | --- | --- |
@@ -56,7 +52,6 @@ Python is required only when `build_index()` uses the Python engine.
 
 ```r
 library(capenewsindex)
-options(capenewsindex.engine = "r")
 
 result <- build_index(
   archive   = "C:/data/Scrapped_Top_Articles",
@@ -245,10 +240,7 @@ index_count(articles, kw)
 
 ### `build_index()` settings
 
-`build_index()` returns an R `ni_index_result`. By default it uses Python's
-CAPEnewsindex through the `python` on your PATH, or the interpreter set by
-`options(capenewsindex.python = "path/to/python")`.
-Use `options(capenewsindex.engine = "r")` for the standalone R implementation.
+`build_index()` returns an R `ni_index_result`.
 
 | Setting | Meaning | Default |
 | --- | --- | --- |
@@ -262,10 +254,10 @@ Use `options(capenewsindex.engine = "r")` for the standalone R implementation.
 | `groups` | `list("Group" = c(countries))` (needs `gdp`) | one group of all countries |
 | `rules` | `"cape"` (as the CAPE EPU index) or `"legacy"` | `"cape"` |
 | `title` | dashboard heading | automatic |
-| `output`, `files` | folder; any of `dashboard`, `excel`, `csv`, `chart`, `history`, `all` | no folder; dashboard and Excel with Python, Excel with R |
+| `output`, `files` | folder; any of `dashboard`, `excel`, `csv`, `chart`, `history`, `all` | no folder; `"excel"` |
 | `verbose` | print progress | `TRUE` |
-| `workers` | parallel archive-file readers | automatic with Python, one with R |
-| `cache` | reuse saved counts, with an optional cache path | on with Python, off with R |
+| `workers` | parallel archive-file readers | one |
+| `cache` | reuse saved counts, with an optional cache path | off |
 
 ### Method
 
